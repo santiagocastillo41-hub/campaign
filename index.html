@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campaign Architect — Design Challenge</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #F7F7F5; }
+    #root { min-height: 100vh; }
+    input[type=range] { accent-color: #5B4CF5; width: 100%; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #D3D1C7; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    // Make React hooks available globally
+    const { useState, useEffect, useRef } = React;
+
+function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
+// ─── Design tokens ────────────────────────────────────────────────────────
+const T = {
+  purple: {
+    bg: "#EEEDFE",
+    border: "#AFA9EC",
+    text: "#3C3489",
+    strong: "#26215C",
+    dot: "#534AB7"
+  },
+  teal: {
+    bg: "#E1F5EE",
+    border: "#5DCAA5",
+    text: "#085041",
+    strong: "#04342C",
+    dot: "#0F6E56"
+  },
+  amber: {
+    bg: "#FAEEDA",
+    border: "#EF9F27",
+    text: "#633806",
+    strong: "#412402",
+    dot: "#BA7517"
+  },
+  blue: {
+    bg: "#E6F1FB",
+    border: "#85B7EB",
+    text: "#0C447C",
+    strong: "#042C53",
+    dot: "#185FA5"
+  },
+  red: {
+    bg: "#FCEBEB",
+    border: "#F09595",
+    text: "#791F1F",
+    strong: "#501313",
+    dot: "#E24B4A"
+  },
+  green: {
+    bg: "#EAF3DE",
+    border: "#97C459",
+    text: "#27500A",
+    strong: "#173404",
+    dot: "#3B6D11"
+  },
+  gray: {
+    bg: "#F1EFE8",
+    border: "#B4B2A9",
+    text: "#444441",
+    strong: "#2C2C2A",
+    dot: "#888780"
+  }
+};
+
+// ─── Shared components ────────────────────────────────────────────────────
+function TopBar({
+  onBack
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: 56,
+      background: "#fff",
+      borderBottom: "1px solid #E8E8E8",
+      display: "flex",
+      alignItems: "center",
+      padding: "0 24px",
+      gap: 16,
+      position: "sticky",
+      top: 0,
+      zIndex: 10
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "#888"
+    }
+  }, "Campaigns"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "#888"
+    }
+  }, "\u203A"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "#111",
+      fontWeight: 500
+    }
+  }, "New campaign"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginLeft: "auto",
+      display: "flex",
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    style: {
+      height: 36,
+      padding: "0 14px",
+      border: "1px solid #E8E8E8",
+      borderRadius: 8,
+      background: "transparent",
+      fontSize: 13,
+      color: "#666",
+      cursor: "pointer"
+    }
+  }, "Save draft")));
+}
+function ProgressBar({
+  current
+}) {
+  const steps = ["Role input", "Blueprint", "Assess. mix", "Customise", "Review"];
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#fff",
+      borderBottom: "1px solid #E8E8E8",
+      display: "flex",
+      padding: "0 24px",
+      height: 44,
+      alignItems: "center",
+      gap: 0
+    }
+  }, steps.map((s, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    style: {
+      display: "flex",
+      alignItems: "center"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 6,
+      height: 44,
+      borderBottom: i === current ? "2px solid #5B4CF5" : "2px solid transparent",
+      padding: "0 12px",
+      fontSize: 12,
+      fontWeight: i === current ? 600 : 400,
+      color: i < current ? "#3B6D11" : i === current ? "#3C3489" : "#999"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 18,
+      height: 18,
+      borderRadius: "50%",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontSize: 9,
+      fontWeight: 600,
+      flexShrink: 0,
+      background: i < current ? "#EAF3DE" : i === current ? "#5B4CF5" : "#F1EFE8",
+      border: `1.5px solid ${i < current ? "#639922" : i === current ? "#5B4CF5" : "#D3D1C7"}`,
+      color: i < current ? "#3B6D11" : i === current ? "#fff" : "#888"
+    }
+  }, i < current ? "✓" : i + 1), s), i < steps.length - 1 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 20,
+      height: 1,
+      background: "#E8E8E8"
+    }
+  }))));
+}
+function AiBanner({
+  title,
+  subtitle,
+  confidence
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: T.purple.bg,
+      border: `1px solid ${T.purple.border}`,
+      borderRadius: 10,
+      padding: "12px 16px",
+      display: "flex",
+      gap: 12,
+      alignItems: "flex-start",
+      marginBottom: 20
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 28,
+      height: 28,
+      background: T.purple.dot,
+      borderRadius: 6,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#fff",
+      fontSize: 14
+    }
+  }, "\u2726")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      fontWeight: 600,
+      color: T.purple.strong,
+      marginBottom: 2
+    }
+  }, title), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: T.purple.dot
+    }
+  }, subtitle)), confidence && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "flex-end",
+      gap: 3,
+      flexShrink: 0
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 10,
+      color: T.purple.text,
+      fontWeight: 500
+    }
+  }, "AI confidence"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 80,
+      height: 5,
+      background: "#D3D1C7",
+      borderRadius: 3,
+      overflow: "hidden"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: `${confidence}%`,
+      height: "100%",
+      background: confidence < 40 ? T.amber.dot : T.purple.dot,
+      borderRadius: 3
+    }
+  })), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 10,
+      color: confidence < 40 ? T.amber.text : T.purple.text,
+      fontWeight: 600
+    }
+  }, confidence, "%")));
+}
+function AssessmentCard({
+  name,
+  category,
+  rationale,
+  priority,
+  selected,
+  added,
+  flagged,
+  onClick,
+  dimmed
+}) {
+  const cat = {
+    Personality: T.purple,
+    Ability: T.teal,
+    Competencies: T.amber,
+    Skills: T.blue,
+    Surveys: T.gray
+  };
+  const c = cat[category] || T.gray;
+  const borderColor = flagged ? T.red.border : added ? T.green.border : selected ? c.border : "#E8E8E8";
+  const borderWidth = added || flagged ? 1.5 : selected ? 1.5 : 1;
+  return /*#__PURE__*/React.createElement("div", {
+    onClick: onClick,
+    style: {
+      background: flagged ? "#FFFAFA" : "#fff",
+      border: `${borderWidth}px solid ${borderColor}`,
+      borderRadius: 10,
+      padding: "14px 16px",
+      marginBottom: 10,
+      cursor: onClick ? "pointer" : "default",
+      opacity: dimmed ? 0.55 : 1,
+      position: "relative",
+      transition: "box-shadow 0.15s"
+    }
+  }, added && /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "absolute",
+      top: 0,
+      right: 12,
+      background: T.green.dot,
+      color: "#fff",
+      fontSize: 10,
+      fontWeight: 600,
+      padding: "2px 8px",
+      borderRadius: "0 0 4px 4px"
+    }
+  }, "\u2726 Added by AI"), flagged && /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "absolute",
+      top: 0,
+      right: 12,
+      background: T.red.dot,
+      color: "#fff",
+      fontSize: 10,
+      fontWeight: 600,
+      padding: "2px 8px",
+      borderRadius: "0 0 4px 4px"
+    }
+  }, "\u26A0 Flagged for removal"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "flex-start",
+      gap: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 20,
+      height: 20,
+      borderRadius: "50%",
+      border: `1.5px solid ${selected || added ? c.dot : "#D3D1C7"}`,
+      background: selected || added ? c.dot : "transparent",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0,
+      marginTop: 1
+    }
+  }, (selected || added) && /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#fff",
+      fontSize: 10,
+      lineHeight: 1
+    }
+  }, "\u2713")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 5,
+      flexWrap: "wrap"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 14,
+      fontWeight: 600,
+      color: "#111"
+    }
+  }, name), /*#__PURE__*/React.createElement("span", {
+    style: {
+      height: 20,
+      padding: "0 7px",
+      background: c.bg,
+      border: `1px solid ${c.border}`,
+      borderRadius: 4,
+      fontSize: 11,
+      fontWeight: 600,
+      color: c.text,
+      display: "inline-flex",
+      alignItems: "center"
+    }
+  }, category), priority && /*#__PURE__*/React.createElement("span", {
+    style: {
+      height: 20,
+      padding: "0 7px",
+      background: priority === "Essential" ? "#EEEDFE" : priority === "Recommended" ? "#EAF3DE" : "#F1EFE8",
+      borderRadius: 4,
+      fontSize: 11,
+      fontWeight: 500,
+      color: priority === "Essential" ? "#3C3489" : priority === "Recommended" ? "#27500A" : "#666",
+      display: "inline-flex",
+      alignItems: "center"
+    }
+  }, priority)), rationale && /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: flagged ? "#FEF0F0" : added ? "#E8F8F2" : "#F5F3FF",
+      borderLeft: `2px solid ${flagged ? T.red.border : added ? T.green.border : T.purple.border}`,
+      padding: "6px 10px",
+      borderRadius: "0 6px 6px 0",
+      fontSize: 12,
+      color: flagged ? "#A93226" : added ? "#1A7A46" : T.purple.dot
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontWeight: 600,
+      marginRight: 4
+    }
+  }, "\u2726"), rationale))));
+}
+function Sidebar({
+  role,
+  seniority,
+  context,
+  changedField,
+  summaryRows,
+  warning
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 280,
+      flexShrink: 0,
+      display: "flex",
+      flexDirection: "column",
+      gap: 16
+    }
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      fontWeight: 600,
+      color: "#111",
+      marginBottom: 10
+    }
+  }, "Role profile"), [["Position", role], ["Seniority", seniority], ["Context", context]].map(([l, v]) => /*#__PURE__*/React.createElement("div", {
+    key: l,
+    style: {
+      background: changedField === l ? T.amber.bg : "#F8F8F8",
+      border: `1px solid ${changedField === l ? T.amber.border : "#E8E8E8"}`,
+      borderRadius: 8,
+      padding: "8px 12px",
+      marginBottom: 8,
+      position: "relative"
+    }
+  }, changedField === l && /*#__PURE__*/React.createElement("span", {
+    style: {
+      position: "absolute",
+      top: 6,
+      right: 8,
+      background: T.amber.dot,
+      color: "#fff",
+      fontSize: 9,
+      fontWeight: 700,
+      padding: "1px 6px",
+      borderRadius: 3
+    }
+  }, "changed"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: "#999",
+      marginBottom: 2
+    }
+  }, l), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      fontWeight: 600,
+      color: changedField === l ? T.amber.strong : "#111"
+    }
+  }, v)))), summaryRows && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      fontWeight: 600,
+      color: "#111",
+      marginBottom: 10
+    }
+  }, "Campaign summary"), summaryRows.map(([l, v, accent]) => /*#__PURE__*/React.createElement("div", {
+    key: l,
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "7px 0",
+      borderBottom: "1px solid #F1EFE8"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "#666"
+    }
+  }, l), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      fontWeight: 600,
+      color: accent || "#111"
+    }
+  }, v)))), warning && /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: T.amber.bg,
+      border: `1px solid ${T.amber.border}`,
+      borderRadius: 8,
+      padding: "10px 12px",
+      fontSize: 12,
+      color: T.amber.strong
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontWeight: 600,
+      display: "block",
+      marginBottom: 3
+    }
+  }, "\u26A0 ", warning.title), warning.body));
+}
+function Footer({
+  hint,
+  onBack,
+  onNext,
+  nextLabel = "Continue",
+  backLabel = "Back"
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      borderTop: "1px solid #E8E8E8",
+      padding: "14px 24px",
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      background: "#fff",
+      position: "sticky",
+      bottom: 0
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 12,
+      color: "#999",
+      fontStyle: "italic"
+    }
+  }, hint), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8
+    }
+  }, onBack && /*#__PURE__*/React.createElement("button", {
+    onClick: onBack,
+    style: {
+      height: 36,
+      padding: "0 16px",
+      border: "1px solid #E8E8E8",
+      borderRadius: 8,
+      background: "transparent",
+      fontSize: 13,
+      color: "#666",
+      cursor: "pointer"
+    }
+  }, "\u2190 ", backLabel), onNext && /*#__PURE__*/React.createElement("button", {
+    onClick: onNext,
+    style: {
+      height: 36,
+      padding: "0 20px",
+      border: "none",
+      borderRadius: 8,
+      background: "#111",
+      color: "#fff",
+      fontSize: 13,
+      fontWeight: 500,
+      cursor: "pointer"
+    }
+  }, nextLabel, " \u2192")));
+}
+
+// ─── SCREEN 1 — Role Input ────────────────────────────────────────────────
+function ScreenRoleInput({
+  onNext
+}) {
+  const [mode, setMode] = useState("search");
+  const [inputVal, setInputVal] = useState("");
+  const [selected, setSelected] = useState(null);
+  const roles = ["Senior Product Designer", "UX Researcher", "Product Manager", "Data Analyst", "Frontend Engineer"];
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      minHeight: "100%"
+    }
+  }, /*#__PURE__*/React.createElement(TopBar, null), /*#__PURE__*/React.createElement(ProgressBar, {
+    current: 0
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      padding: "32px 24px",
+      maxWidth: 860,
+      margin: "0 auto",
+      width: "100%"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      fontWeight: 600,
+      color: "#999",
+      letterSpacing: "0.06em",
+      textTransform: "uppercase",
+      marginBottom: 6
+    }
+  }, "Step 1 of 5"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 22,
+      fontWeight: 600,
+      color: "#111",
+      marginBottom: 6,
+      letterSpacing: "-0.02em"
+    }
+  }, "What role are you hiring for?"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
+      color: "#666",
+      marginBottom: 28
+    }
+  }, "Search from 200,000+ roles or describe the position in your own words."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      marginBottom: 24
+    }
+  }, [["search", "Search roles"], ["paste", "Paste job description"], ["text", "Describe freely"]].map(([m, l]) => /*#__PURE__*/React.createElement("button", {
+    key: m,
+    onClick: () => setMode(m),
+    style: {
+      height: 34,
+      padding: "0 14px",
+      border: `1.5px solid ${mode === m ? "#5B4CF5" : "#E8E8E8"}`,
+      borderRadius: 8,
+      background: mode === m ? "#EEEDFE" : "transparent",
+      fontSize: 13,
+      fontWeight: mode === m ? 600 : 400,
+      color: mode === m ? "#3C3489" : "#666",
+      cursor: "pointer"
+    }
+  }, l))), mode === "search" && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "relative",
+      marginBottom: 16
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      position: "absolute",
+      left: 14,
+      top: "50%",
+      transform: "translateY(-50%)",
+      color: "#999",
+      fontSize: 16
+    }
+  }, "\uD83D\uDD0D"), /*#__PURE__*/React.createElement("input", {
+    value: inputVal,
+    onChange: e => setInputVal(e.target.value),
+    placeholder: "e.g. Senior Product Designer",
+    style: {
+      width: "100%",
+      height: 44,
+      border: "1.5px solid #E8E8E8",
+      borderRadius: 10,
+      paddingLeft: 40,
+      fontSize: 14,
+      boxSizing: "border-box",
+      outline: "none",
+      fontFamily: "inherit"
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      gap: 6
+    }
+  }, roles.filter(r => r.toLowerCase().includes(inputVal.toLowerCase()) || inputVal === "").map(r => /*#__PURE__*/React.createElement("div", {
+    key: r,
+    onClick: () => setSelected(r),
+    style: {
+      padding: "12px 16px",
+      border: `1.5px solid ${selected === r ? "#5B4CF5" : "#E8E8E8"}`,
+      borderRadius: 10,
+      background: selected === r ? "#EEEDFE" : "#fff",
+      cursor: "pointer",
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 14,
+      fontWeight: selected === r ? 600 : 400,
+      color: selected === r ? "#3C3489" : "#111"
+    }
+  }, r), selected === r && /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 12,
+      color: T.purple.dot
+    }
+  }, "\u2713 Selected"))))), mode === "paste" && /*#__PURE__*/React.createElement("textarea", {
+    placeholder: "Paste the full job description here. The AI will extract the role, seniority, key behaviours, and required skills.",
+    style: {
+      width: "100%",
+      height: 200,
+      border: "1.5px solid #E8E8E8",
+      borderRadius: 10,
+      padding: 16,
+      fontSize: 14,
+      fontFamily: "inherit",
+      boxSizing: "border-box",
+      resize: "vertical",
+      outline: "none"
+    }
+  }), mode === "text" && /*#__PURE__*/React.createElement("textarea", {
+    value: "Senior Product Designer for a fast-growing B2B SaaS company. 5+ years experience, will own end-to-end design across mobile and web. Cross-functional collaboration with engineering and product.",
+    onChange: () => {},
+    style: {
+      width: "100%",
+      height: 120,
+      border: "1.5px solid #E8E8E8",
+      borderRadius: 10,
+      padding: 16,
+      fontSize: 14,
+      fontFamily: "inherit",
+      boxSizing: "border-box",
+      resize: "vertical",
+      outline: "none"
+    }
+  })), /*#__PURE__*/React.createElement(Footer, {
+    hint: selected ? `"${selected}" selected — AI will extract key behaviours` : "Select or describe the role to continue",
+    onNext: selected || mode !== "search" ? onNext : null,
+    nextLabel: "Generate blueprint"
+  }));
+}
+
+// ─── SCREEN 2 — Blueprint ─────────────────────────────────────────────────
+function ScreenBlueprint({
+  onNext,
+  onBack
+}) {
+  const [accepted, setAccepted] = useState({
+    name: true,
+    mix: true,
+    proficiency: true,
+    schedule: true
+  });
+  const toggle = k => setAccepted(p => ({
+    ...p,
+    [k]: !p[k]
+  }));
+  const items = [{
+    key: "name",
+    icon: "📋",
+    label: "Campaign name",
+    value: "Senior Product Designer — B2B SaaS · Jun 2026",
+    why: "Named using role + context + date for consistency across your campaigns."
+  }, {
+    key: "mix",
+    icon: "🧩",
+    label: "Assessment mix",
+    value: "Analytical + Inquisitive [Personality]  ·  Logical thinking [Ability]  ·  Innovation + Communication [Competencies]",
+    why: "Personality + Ability + Competencies predict design leadership with high validity at Senior level."
+  }, {
+    key: "proficiency",
+    icon: "⚖️",
+    label: "Proficiency level",
+    value: "Senior threshold — 75th percentile benchmark",
+    why: "Calibrated for 5+ years seniority and cross-functional scope. Matches your team's bar."
+  }, {
+    key: "schedule",
+    icon: "📅",
+    label: "Schedule",
+    value: "Send now  ·  Deadline in 14 days  ·  ~12 min for candidate",
+    why: "Senior designer campaigns typically close in 10–16 days based on 847 similar campaigns."
+  }];
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      minHeight: "100%"
+    }
+  }, /*#__PURE__*/React.createElement(TopBar, null), /*#__PURE__*/React.createElement(ProgressBar, {
+    current: 1
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      padding: "32px 24px",
+      maxWidth: 860,
+      margin: "0 auto",
+      width: "100%"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      fontWeight: 600,
+      color: "#999",
+      letterSpacing: "0.06em",
+      textTransform: "uppercase",
+      marginBottom: 6
+    }
+  }, "Step 2 of 5"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 22,
+      fontWeight: 600,
+      color: "#111",
+      marginBottom: 6,
+      letterSpacing: "-0.02em"
+    }
+  }, "Your campaign blueprint is ready"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
+      color: "#666",
+      marginBottom: 24
+    }
+  }, "Review each item. Accept, edit, or reject \u2014 then continue to refine the assessment mix."), /*#__PURE__*/React.createElement(AiBanner, {
+    title: "Blueprint generated \u2014 Senior Product Designer",
+    subtitle: "Based on 847 similar campaigns \xB7 14\xD7 better predictor than CV screening \xB7 ~12 min estimated for candidate"
+  }), items.map(item => /*#__PURE__*/React.createElement("div", {
+    key: item.key,
+    style: {
+      background: "#fff",
+      border: `1.5px solid ${accepted[item.key] ? "#AFA9EC" : "#E8E8E8"}`,
+      borderRadius: 10,
+      padding: "16px",
+      marginBottom: 12,
+      transition: "border-color 0.15s"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      alignItems: "center"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 16
+    }
+  }, item.icon), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 12,
+      fontWeight: 600,
+      color: "#999",
+      textTransform: "uppercase",
+      letterSpacing: "0.04em"
+    }
+  }, item.label), /*#__PURE__*/React.createElement("span", {
+    style: {
+      height: 18,
+      padding: "0 7px",
+      background: "#EEEDFE",
+      border: "1px solid #AFA9EC",
+      borderRadius: 4,
+      fontSize: 10,
+      fontWeight: 600,
+      color: "#534AB7",
+      display: "inline-flex",
+      alignItems: "center"
+    }
+  }, "AI suggested")), /*#__PURE__*/React.createElement("button", {
+    onClick: () => toggle(item.key),
+    style: {
+      height: 28,
+      padding: "0 12px",
+      border: `1px solid ${accepted[item.key] ? "#AFA9EC" : "#E8E8E8"}`,
+      borderRadius: 6,
+      background: accepted[item.key] ? "#EEEDFE" : "transparent",
+      fontSize: 12,
+      color: accepted[item.key] ? "#534AB7" : "#999",
+      cursor: "pointer"
+    }
+  }, accepted[item.key] ? "✓ Accepted" : "Accept")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
+      fontWeight: 500,
+      color: "#111",
+      marginBottom: 8
+    }
+  }, item.value), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#F5F3FF",
+      borderLeft: "2px solid #AFA9EC",
+      padding: "6px 10px",
+      borderRadius: "0 6px 6px 0",
+      fontSize: 12,
+      color: "#534AB7"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontWeight: 600
+    }
+  }, "\u2726 "), item.why)))), /*#__PURE__*/React.createElement(Footer, {
+    hint: "All items editable \u2014 this is your starting point, not a final decision",
+    onBack: onBack,
+    onNext: onNext,
+    nextLabel: "Review assessment mix"
+  }));
+}
+
+// ─── SCREEN 3 — Assessment Mix (Happy Path) ───────────────────────────────
+function ScreenAssessments({
+  onNext,
+  onBack,
+  onMutualInfluence,
+  onEdgeCase
+}) {
+  const [cards, setCards] = useState([{
+    id: 1,
+    name: "Analytical + Inquisitive",
+    category: "Personality",
+    priority: "Essential",
+    rationale: "Predicts structured problem-solving and design research depth. 91% of high performers in similar roles score above 75th percentile.",
+    sel: true
+  }, {
+    id: 2,
+    name: "Logical thinking",
+    category: "Ability",
+    priority: "Essential",
+    rationale: "Cognitive assessment. Designers who score well here excel at systems design and complex user flow architecture.",
+    sel: true
+  }, {
+    id: 3,
+    name: "Innovation + Communication",
+    category: "Competencies",
+    priority: "Recommended",
+    rationale: "Senior cross-functional role requires stakeholder communication and creative problem-framing. Strongly correlated with retention.",
+    sel: true
+  }, {
+    id: 4,
+    name: "Product Management",
+    category: "Skills",
+    priority: "Optional",
+    rationale: "Relevant if the role involves owning roadmap decisions. Optional for IC designers.",
+    sel: false
+  }]);
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      minHeight: "100%"
+    }
+  }, /*#__PURE__*/React.createElement(TopBar, null), /*#__PURE__*/React.createElement(ProgressBar, {
+    current: 2
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      padding: "32px 24px"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 24,
+      maxWidth: 1100,
+      margin: "0 auto",
+      width: "100%"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      fontWeight: 600,
+      color: "#999",
+      letterSpacing: "0.06em",
+      textTransform: "uppercase",
+      marginBottom: 6
+    }
+  }, "Step 3 of 5"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 22,
+      fontWeight: 600,
+      color: "#111",
+      marginBottom: 6,
+      letterSpacing: "-0.02em"
+    }
+  }, "Select assessments"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
+      color: "#666",
+      marginBottom: 20
+    }
+  }, "The AI has recommended a mix across Thrive categories. Review, adjust, or add from the catalog."), /*#__PURE__*/React.createElement(AiBanner, {
+    title: "Recommendation \u2014 Senior Product Designer",
+    subtitle: "Based on 847 campaigns \xB7 Personality + Ability + Competencies mix \xB7 14\xD7 better than CV screening"
+  }), cards.map(c => /*#__PURE__*/React.createElement(AssessmentCard, _extends({
+    key: c.id
+  }, c, {
+    selected: c.sel,
+    onClick: () => setCards(prev => prev.map(x => x.id === c.id ? {
+      ...x,
+      sel: !x.sel
+    } : x))
+  }))), /*#__PURE__*/React.createElement("button", {
+    style: {
+      width: "100%",
+      height: 44,
+      border: "1.5px dashed #D3D1C7",
+      borderRadius: 10,
+      background: "transparent",
+      color: "#999",
+      fontSize: 13,
+      cursor: "pointer"
+    }
+  }, "+ Add from catalog"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 24,
+      padding: "14px 16px",
+      background: "#F8F8F8",
+      borderRadius: 10,
+      display: "flex",
+      gap: 16
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: onMutualInfluence,
+    style: {
+      flex: 1,
+      height: 36,
+      border: "1px solid #AFA9EC",
+      borderRadius: 8,
+      background: "#EEEDFE",
+      fontSize: 12,
+      color: "#3C3489",
+      fontWeight: 500,
+      cursor: "pointer"
+    }
+  }, "\u2192 See mutual influence (seniority change)"), /*#__PURE__*/React.createElement("button", {
+    onClick: onEdgeCase,
+    style: {
+      flex: 1,
+      height: 36,
+      border: "1px solid #FAC775",
+      borderRadius: 8,
+      background: "#FAEEDA",
+      fontSize: 12,
+      color: "#633806",
+      fontWeight: 500,
+      cursor: "pointer"
+    }
+  }, "\u2192 See edge case (low confidence role)"))), /*#__PURE__*/React.createElement(Sidebar, {
+    role: "Senior Product Designer",
+    seniority: "Senior \xB7 5+ years",
+    context: "B2B SaaS \xB7 fast-paced",
+    summaryRows: [["Selected", `${cards.filter(c => c.sel).length} of ${cards.length}`], ["Essential", "2"], ["Recommended", "1"], ["Candidate time", "~12 min"]]
+  }))), /*#__PURE__*/React.createElement(Footer, {
+    hint: `${cards.filter(c => c.sel).length} assessments selected · ~12 min total`,
+    onBack: onBack,
+    onNext: onNext,
+    nextLabel: "Continue to customisation"
+  }));
+}
+
+// ─── SCREEN 4 — Mutual Influence ─────────────────────────────────────────
+function ScreenMutualInfluence({
+  onNext,
+  onBack
+}) {
+  const [accepted, setAccepted] = useState(false);
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      minHeight: "100%"
+    }
+  }, /*#__PURE__*/React.createElement(TopBar, null), /*#__PURE__*/React.createElement(ProgressBar, {
+    current: 2
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      padding: "32px 24px"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 24,
+      maxWidth: 1100,
+      margin: "0 auto",
+      width: "100%"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      fontWeight: 600,
+      color: "#999",
+      letterSpacing: "0.06em",
+      textTransform: "uppercase",
+      marginBottom: 6
+    }
+  }, "Step 3 of 5 \u2014 State: Mutual influence"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 22,
+      fontWeight: 600,
+      color: "#111",
+      marginBottom: 6,
+      letterSpacing: "-0.02em"
+    }
+  }, "Select assessments"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
+      color: "#666",
+      marginBottom: 20
+    }
+  }, "You changed the seniority level. The AI has updated its Competencies recommendations."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: T.amber.bg,
+      border: `1.5px solid ${T.amber.border}`,
+      borderRadius: 10,
+      padding: "14px 16px",
+      marginBottom: 20
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      fontWeight: 600,
+      color: T.amber.strong,
+      marginBottom: 6
+    }
+  }, "AI updated recommendations \u2014 seniority changed"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: T.amber.text,
+      marginBottom: 10
+    }
+  }, "Seniority: Senior 5+ yrs \u2192 Lead 8+ yrs  \xB7  Competencies mix updated"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      flexWrap: "wrap",
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      height: 22,
+      padding: "0 9px",
+      background: T.green.bg,
+      border: `1px solid ${T.green.border}`,
+      borderRadius: 4,
+      fontSize: 11,
+      fontWeight: 600,
+      color: T.green.text,
+      display: "inline-flex",
+      alignItems: "center"
+    }
+  }, "+ Vision & Strategy added"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      height: 22,
+      padding: "0 9px",
+      background: T.red.bg,
+      border: `1px solid ${T.red.border}`,
+      borderRadius: 4,
+      fontSize: 11,
+      fontWeight: 600,
+      color: T.red.text,
+      display: "inline-flex",
+      alignItems: "center",
+      textDecoration: "line-through"
+    }
+  }, "\u2212 Communication flagged")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => setAccepted(true),
+    style: {
+      height: 32,
+      padding: "0 14px",
+      border: `1px solid ${T.green.border}`,
+      borderRadius: 8,
+      background: accepted ? T.green.bg : "#fff",
+      fontSize: 12,
+      color: T.green.text,
+      fontWeight: 500,
+      cursor: "pointer"
+    }
+  }, accepted ? "✓ Changes accepted" : "Accept all changes"), /*#__PURE__*/React.createElement("button", {
+    style: {
+      height: 32,
+      padding: "0 14px",
+      border: "1px solid #E8E8E8",
+      borderRadius: 8,
+      background: "transparent",
+      fontSize: 12,
+      color: "#666",
+      cursor: "pointer"
+    }
+  }, "Keep current selection"))), /*#__PURE__*/React.createElement(AssessmentCard, {
+    name: "Analytical + Inquisitive",
+    category: "Personality",
+    priority: "Essential",
+    rationale: "Core predictor of structured problem-solving. Unchanged.",
+    selected: true
+  }), /*#__PURE__*/React.createElement(AssessmentCard, {
+    name: "Logical thinking",
+    category: "Ability",
+    priority: "Essential",
+    rationale: "Cognitive assessment unchanged \u2014 critical for systems design at all seniority levels.",
+    selected: true
+  }), /*#__PURE__*/React.createElement(AssessmentCard, {
+    name: "Vision & Strategy",
+    category: "Competencies",
+    priority: "Essential",
+    rationale: "Lead roles need strategic direction-setting. Vision & Strategy predicts senior design leadership with high validity.",
+    selected: true,
+    added: true
+  }), /*#__PURE__*/React.createElement(AssessmentCard, {
+    name: "Innovation + Communication",
+    category: "Competencies",
+    rationale: "Vision & Strategy already captures communication signals at Lead level. Overlap would exceed 12 min candidate benchmark.",
+    flagged: true
+  })), /*#__PURE__*/React.createElement(Sidebar, {
+    role: "Senior Product Designer",
+    seniority: "Lead \xB7 8+ years",
+    context: "B2B SaaS \xB7 fast-paced",
+    changedField: "Seniority",
+    summaryRows: [["If accepted", "3 assessments", T.green.text], ["Current", "4 assessments"]],
+    warning: {
+      title: "Exceeds 12 min benchmark",
+      body: "Communication overlaps with Vision & Strategy. Remove one to stay within Thrive's recommended candidate time."
+    }
+  }))), /*#__PURE__*/React.createElement(Footer, {
+    hint: "AI detected a seniority change \u2014 review the updated recommendations above",
+    onBack: onBack,
+    onNext: onNext,
+    nextLabel: "Continue to customisation"
+  }));
+}
+
+// ─── SCREEN 5 — Edge Case EC-02 ───────────────────────────────────────────
+function ScreenEdgeCase({
+  onNext,
+  onBack
+}) {
+  const [usingSimilar, setUsingSimilar] = useState(false);
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      minHeight: "100%"
+    }
+  }, /*#__PURE__*/React.createElement(TopBar, null), /*#__PURE__*/React.createElement(ProgressBar, {
+    current: 2
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      padding: "32px 24px"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 24,
+      maxWidth: 1100,
+      margin: "0 auto",
+      width: "100%"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      fontWeight: 600,
+      color: "#999",
+      letterSpacing: "0.06em",
+      textTransform: "uppercase",
+      marginBottom: 6
+    }
+  }, "Step 3 of 5 \u2014 Edge case EC-02"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 22,
+      fontWeight: 600,
+      color: "#111",
+      marginBottom: 6,
+      letterSpacing: "-0.02em"
+    }
+  }, "Select assessments"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
+      color: "#666",
+      marginBottom: 20
+    }
+  }, "Role: ", /*#__PURE__*/React.createElement("strong", null, "Conversational AI Experience Designer"), " \u2014 limited historical data in Thrive."), /*#__PURE__*/React.createElement(AiBanner, {
+    title: "Limited data for this role type",
+    subtitle: "Only 11 Thrive campaigns found for this exact role. Personality + Competency mix is exploratory.",
+    confidence: 22
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#fff",
+      border: `1.5px solid ${T.amber.border}`,
+      borderRadius: 10,
+      padding: "16px",
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      fontWeight: 600,
+      color: T.amber.strong,
+      marginBottom: 10
+    }
+  }, "What would you like to do?"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      flexWrap: "wrap"
+    }
+  }, [["Use a similar role as base", true], ["Browse full catalog", false], ["Proceed with exploratory suggestions", false]].map(([l, strong]) => /*#__PURE__*/React.createElement("button", {
+    key: l,
+    onClick: () => strong && setUsingSimilar(true),
+    style: {
+      height: 34,
+      padding: "0 14px",
+      border: `1px solid ${strong ? T.amber.border : "#E8E8E8"}`,
+      borderRadius: 8,
+      background: strong && usingSimilar ? T.green.bg : strong ? T.amber.bg : "transparent",
+      fontSize: 12,
+      fontWeight: strong ? 600 : 400,
+      color: strong ? T.amber.text : "#666",
+      cursor: "pointer"
+    }
+  }, strong && usingSimilar ? "✓ Using similar role" : l)))), !usingSimilar && /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#F5F3FF",
+      border: `1.5px solid #AFA9EC`,
+      borderRadius: 10,
+      padding: "14px 16px",
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      fontWeight: 600,
+      color: "#26215C",
+      marginBottom: 4
+    }
+  }, "Suggested base: UX Researcher \u2014 Conversational Interfaces ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontWeight: 400,
+      color: "#534AB7"
+    }
+  }, "[342 Thrive campaigns]")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: "#534AB7",
+      marginBottom: 10
+    }
+  }, "87% profile overlap \xB7 High confidence \xB7 Using this base raises AI confidence to ~78%"), /*#__PURE__*/React.createElement("button", {
+    onClick: () => setUsingSimilar(true),
+    style: {
+      height: 32,
+      padding: "0 14px",
+      border: "none",
+      borderRadius: 8,
+      background: "#5B4CF5",
+      color: "#fff",
+      fontSize: 12,
+      fontWeight: 500,
+      cursor: "pointer"
+    }
+  }, "Use this as base")), usingSimilar && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: T.green.bg,
+      border: `1px solid ${T.green.border}`,
+      borderRadius: 8,
+      padding: "8px 14px",
+      marginBottom: 12,
+      fontSize: 12,
+      color: T.green.text,
+      fontWeight: 500
+    }
+  }, "\u2713 Using UX Researcher \u2014 Conversational Interfaces as base (87% overlap). AI confidence now ~78%."), /*#__PURE__*/React.createElement(AssessmentCard, {
+    name: "Analytical + Inquisitive",
+    category: "Personality",
+    priority: "Essential",
+    rationale: "Predicts user research depth and structured thinking. High validity for conversation design roles.",
+    selected: true
+  }), /*#__PURE__*/React.createElement(AssessmentCard, {
+    name: "Logical thinking",
+    category: "Ability",
+    priority: "Recommended",
+    rationale: "Dialogue logic and decision tree design require strong logical reasoning.",
+    selected: true
+  }), /*#__PURE__*/React.createElement(AssessmentCard, {
+    name: "Communication",
+    category: "Competencies",
+    priority: "Essential",
+    rationale: "Core for conversation design \u2014 clarity, tone, and multi-turn narrative structure.",
+    selected: true
+  })), !usingSimilar && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      fontWeight: 600,
+      color: "#999",
+      textTransform: "uppercase",
+      letterSpacing: "0.04em",
+      margin: "16px 0 8px"
+    }
+  }, "Exploratory suggestions \u2014 low confidence"), /*#__PURE__*/React.createElement(AssessmentCard, {
+    name: "Analytical + Inquisitive",
+    category: "Personality",
+    rationale: "Extrapolated from adjacent roles (UX Research, Conversation Design) \u2014 treat as hypothesis, not proven predictor.",
+    dimmed: true
+  }), /*#__PURE__*/React.createElement(AssessmentCard, {
+    name: "Communication",
+    category: "Competencies",
+    rationale: "Extrapolated from adjacent roles \u2014 conversation designers share communication competency profile with UX Researchers.",
+    dimmed: true
+  }))), /*#__PURE__*/React.createElement(Sidebar, {
+    role: "Conv. AI Experience Designer",
+    seniority: "Senior \xB7 5+ years",
+    context: "AI product \xB7 research-heavy",
+    summaryRows: [["Confidence", usingSimilar ? "~78%" : "22% — low", usingSimilar ? T.green.text : T.amber.text], ["Data source", usingSimilar ? "342 campaigns" : "11 campaigns", usingSimilar ? T.green.text : T.amber.text]],
+    warning: !usingSimilar ? {
+      title: "Niche role detected",
+      body: "Only 11 Thrive campaigns found. Using a similar role as base raises confidence significantly."
+    } : null
+  }))), /*#__PURE__*/React.createElement(Footer, {
+    hint: usingSimilar ? "Using similar role base — high confidence recommendations" : "Low confidence mode — consider using a similar role as base",
+    onBack: onBack,
+    onNext: onNext,
+    nextLabel: "Continue to customisation"
+  }));
+}
+
+// ─── SCREEN 6 — Customisation ─────────────────────────────────────────────
+function ScreenCustomise({
+  onNext,
+  onBack
+}) {
+  const [proficiency, setProficiency] = useState(75);
+  const [cultureFit, setCultureFit] = useState(60);
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      minHeight: "100%"
+    }
+  }, /*#__PURE__*/React.createElement(TopBar, null), /*#__PURE__*/React.createElement(ProgressBar, {
+    current: 3
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      padding: "32px 24px",
+      maxWidth: 860,
+      margin: "0 auto",
+      width: "100%"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      fontWeight: 600,
+      color: "#999",
+      letterSpacing: "0.06em",
+      textTransform: "uppercase",
+      marginBottom: 6
+    }
+  }, "Step 4 of 5"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 22,
+      fontWeight: 600,
+      color: "#111",
+      marginBottom: 6,
+      letterSpacing: "-0.02em"
+    }
+  }, "Customise scoring thresholds"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
+      color: "#666",
+      marginBottom: 24
+    }
+  }, "The AI has pre-set proficiency levels based on seniority benchmarks. Adjust if your team's bar differs."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: T.amber.bg,
+      border: `1px solid ${T.amber.border}`,
+      borderRadius: 10,
+      padding: "10px 16px",
+      marginBottom: 24,
+      fontSize: 12,
+      color: T.amber.strong,
+      fontWeight: 500
+    }
+  }, "\u2726 New AI-assisted step \u2014 this is currently 100% manual in Thrive's existing flow."), [{
+    label: "Proficiency threshold",
+    val: proficiency,
+    set: setProficiency,
+    why: "Senior designers at this company typically score at or above the 75th percentile on Thrive benchmarks for B2B SaaS roles.",
+    key: "prof"
+  }, {
+    label: "Culture fit weight",
+    val: cultureFit,
+    set: setCultureFit,
+    why: "How much weight to give culture-fit signals (Surveys) relative to ability and skill scores in the overall candidate ranking.",
+    key: "cult"
+  }].map(({
+    label,
+    val,
+    set,
+    why,
+    key
+  }) => /*#__PURE__*/React.createElement("div", {
+    key: key,
+    style: {
+      background: "#fff",
+      border: "1px solid #E8E8E8",
+      borderRadius: 10,
+      padding: "20px",
+      marginBottom: 16
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 14,
+      fontWeight: 600,
+      color: "#111"
+    }
+  }, label), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      height: 18,
+      padding: "0 7px",
+      background: "#EEEDFE",
+      border: "1px solid #AFA9EC",
+      borderRadius: 4,
+      fontSize: 10,
+      fontWeight: 600,
+      color: "#534AB7",
+      display: "inline-flex",
+      alignItems: "center"
+    }
+  }, "AI suggested"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 16,
+      fontWeight: 700,
+      color: "#5B4CF5",
+      minWidth: 40,
+      textAlign: "right"
+    }
+  }, val, "%"))), /*#__PURE__*/React.createElement("input", {
+    type: "range",
+    min: 10,
+    max: 95,
+    step: 5,
+    value: val,
+    onChange: e => set(Number(e.target.value)),
+    style: {
+      width: "100%",
+      marginBottom: 12
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      fontSize: 11,
+      color: "#999",
+      marginBottom: 10
+    }
+  }, /*#__PURE__*/React.createElement("span", null, "10% \u2014 Very inclusive"), /*#__PURE__*/React.createElement("span", null, "50% \u2014 Balanced"), /*#__PURE__*/React.createElement("span", null, "95% \u2014 Very selective")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#F5F3FF",
+      borderLeft: "2px solid #AFA9EC",
+      padding: "6px 10px",
+      borderRadius: "0 6px 6px 0",
+      fontSize: 12,
+      color: "#534AB7"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontWeight: 600
+    }
+  }, "\u2726 "), why))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#fff",
+      border: "1px solid #E8E8E8",
+      borderRadius: 10,
+      padding: "20px"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
+      fontWeight: 600,
+      color: "#111",
+      marginBottom: 12
+    }
+  }, "Auto-generated interview questions"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: "#666",
+      marginBottom: 14
+    }
+  }, "Based on the assessment mix and the profile. Preview and edit before the campaign launches."), ["Tell me about a time you had to redesign a complex user flow with competing stakeholder requirements.", "How do you decide when to do generative research versus when to move to design with existing data?", "Walk me through how you've influenced product direction without direct authority over the roadmap."].map((q, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    style: {
+      padding: "10px 14px",
+      background: "#F8F8F8",
+      borderRadius: 8,
+      marginBottom: 8,
+      fontSize: 13,
+      color: "#333",
+      borderLeft: "2px solid #AFA9EC"
+    }
+  }, q)))), /*#__PURE__*/React.createElement(Footer, {
+    hint: "Proficiency and culture fit thresholds set \u2014 adjustable anytime",
+    onBack: onBack,
+    onNext: onNext,
+    nextLabel: "Review & launch"
+  }));
+}
+
+// ─── SCREEN 7 — Pre-launch Review ─────────────────────────────────────────
+function ScreenReview({
+  onBack,
+  onLaunch
+}) {
+  const [launched, setLaunched] = useState(false);
+  if (launched) return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      minHeight: "100%",
+      padding: 48,
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 64,
+      height: 64,
+      borderRadius: "50%",
+      background: T.green.bg,
+      border: `2px solid ${T.green.border}`,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontSize: 28,
+      marginBottom: 24
+    }
+  }, "\u2713"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 24,
+      fontWeight: 700,
+      color: "#111",
+      marginBottom: 8
+    }
+  }, "Campaign launched"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 15,
+      color: "#666",
+      maxWidth: 420,
+      marginBottom: 32
+    }
+  }, "Candidates will receive their assessment invite. Results will appear in your Thrive dashboard as they complete it."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "12px 24px",
+      background: T.purple.bg,
+      border: `1px solid ${T.purple.border}`,
+      borderRadius: 10,
+      fontSize: 13,
+      color: T.purple.dot
+    }
+  }, "\u2726 AI logged your selections to improve future recommendations for Senior Product Designer campaigns."));
+  const rows = [{
+    label: "Campaign name",
+    value: "Senior Product Designer — B2B SaaS · Jun 2026",
+    source: "AI suggested"
+  }, {
+    label: "Personality",
+    value: "Analytical + Inquisitive",
+    source: "AI suggested"
+  }, {
+    label: "Ability",
+    value: "Logical thinking",
+    source: "AI suggested"
+  }, {
+    label: "Competencies",
+    value: "Innovation + Communication",
+    source: "AI suggested"
+  }, {
+    label: "Proficiency threshold",
+    value: "75th percentile (Senior benchmark)",
+    source: "AI suggested"
+  }, {
+    label: "Schedule",
+    value: "Now · deadline 14 days · ~12 min candidate time",
+    source: "AI suggested"
+  }];
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      minHeight: "100%"
+    }
+  }, /*#__PURE__*/React.createElement(TopBar, null), /*#__PURE__*/React.createElement(ProgressBar, {
+    current: 4
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      padding: "32px 24px",
+      maxWidth: 860,
+      margin: "0 auto",
+      width: "100%"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      fontWeight: 600,
+      color: "#999",
+      letterSpacing: "0.06em",
+      textTransform: "uppercase",
+      marginBottom: 6
+    }
+  }, "Step 5 of 5"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 22,
+      fontWeight: 600,
+      color: "#111",
+      marginBottom: 6,
+      letterSpacing: "-0.02em"
+    }
+  }, "Review & launch"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
+      color: "#666",
+      marginBottom: 24
+    }
+  }, "Everything looks good. Review your campaign one last time before sending to candidates."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#fff",
+      border: "1px solid #E8E8E8",
+      borderRadius: 12,
+      overflow: "hidden",
+      marginBottom: 20
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "14px 20px",
+      borderBottom: "1px solid #F1EFE8",
+      background: "#FAFAFA",
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      fontWeight: 600,
+      color: "#111"
+    }
+  }, "Campaign summary"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 12,
+      color: "#999"
+    }
+  }, "All items editable \u2014 click any row to change")), rows.map((r, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    style: {
+      display: "flex",
+      alignItems: "center",
+      padding: "12px 20px",
+      borderBottom: i < rows.length - 1 ? "1px solid #F8F8F8" : "none",
+      gap: 12
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "#666",
+      width: 170,
+      flexShrink: 0
+    }
+  }, r.label), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      fontWeight: 500,
+      color: "#111",
+      flex: 1
+    }
+  }, r.value), /*#__PURE__*/React.createElement("span", {
+    style: {
+      height: 20,
+      padding: "0 8px",
+      background: "#EEEDFE",
+      borderRadius: 4,
+      fontSize: 10,
+      fontWeight: 600,
+      color: "#534AB7",
+      display: "inline-flex",
+      alignItems: "center",
+      flexShrink: 0
+    }
+  }, r.source)))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "1fr 1fr 1fr",
+      gap: 12,
+      marginBottom: 24
+    }
+  }, [["4", "assessments selected"], ["~12 min", "candidate time"], ["14 days", "to deadline"]].map(([n, l]) => /*#__PURE__*/React.createElement("div", {
+    key: l,
+    style: {
+      background: "#F8F8F8",
+      borderRadius: 10,
+      padding: "16px",
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 22,
+      fontWeight: 700,
+      color: "#5B4CF5",
+      marginBottom: 2
+    }
+  }, n), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: "#666"
+    }
+  }, l))))), /*#__PURE__*/React.createElement(Footer, {
+    hint: "All items AI-suggested \xB7 modified as needed \xB7 ready to launch",
+    onBack: onBack,
+    onNext: () => setLaunched(true),
+    nextLabel: "Launch campaign"
+  }));
+}
+
+// ─── App shell ────────────────────────────────────────────────────────────
+const SCREENS = ["role", "blueprint", "assessments", "mutual", "edge", "customise", "review"];
+export default function App() {
+  const [screen, setScreen] = useState("role");
+  const [history, setHistory] = useState(["role"]);
+  const go = next => {
+    setHistory(h => [...h, next]);
+    setScreen(next);
+  };
+  const back = () => {
+    const h = [...history];
+    h.pop();
+    setHistory(h);
+    setScreen(h[h.length - 1]);
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontFamily: "'Inter', system-ui, sans-serif",
+      background: "#F7F7F5",
+      minHeight: "100vh",
+      display: "flex",
+      flexDirection: "column"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "fixed",
+      bottom: 16,
+      left: "50%",
+      transform: "translateX(-50%)",
+      zIndex: 100,
+      background: "rgba(0,0,0,0.75)",
+      color: "#fff",
+      fontSize: 11,
+      padding: "4px 14px",
+      borderRadius: 20,
+      backdropFilter: "blur(8px)",
+      display: "flex",
+      gap: 8,
+      alignItems: "center"
+    }
+  }, [["role", "1. Role input"], ["blueprint", "2. Blueprint"], ["assessments", "3. Assessment mix (happy path)"], ["mutual", "3b. Mutual influence"], ["edge", "3c. Edge case EC-02"], ["customise", "4. Customisation"], ["review", "5. Review"]].map(([s, l]) => /*#__PURE__*/React.createElement("button", {
+    key: s,
+    onClick: () => go(s),
+    style: {
+      background: screen === s ? "rgba(255,255,255,0.2)" : "transparent",
+      border: "none",
+      color: screen === s ? "#fff" : "rgba(255,255,255,0.55)",
+      fontSize: 10,
+      fontWeight: screen === s ? 600 : 400,
+      cursor: "pointer",
+      padding: "2px 6px",
+      borderRadius: 4
+    }
+  }, l))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      background: "#fff",
+      margin: "0 auto",
+      width: "100%",
+      maxWidth: 1200,
+      boxShadow: "0 0 0 1px #E8E8E8"
+    }
+  }, screen === "role" && /*#__PURE__*/React.createElement(ScreenRoleInput, {
+    onNext: () => go("blueprint")
+  }), screen === "blueprint" && /*#__PURE__*/React.createElement(ScreenBlueprint, {
+    onNext: () => go("assessments"),
+    onBack: back
+  }), screen === "assessments" && /*#__PURE__*/React.createElement(ScreenAssessments, {
+    onNext: () => go("customise"),
+    onBack: back,
+    onMutualInfluence: () => go("mutual"),
+    onEdgeCase: () => go("edge")
+  }), screen === "mutual" && /*#__PURE__*/React.createElement(ScreenMutualInfluence, {
+    onNext: () => go("customise"),
+    onBack: back
+  }), screen === "edge" && /*#__PURE__*/React.createElement(ScreenEdgeCase, {
+    onNext: () => go("customise"),
+    onBack: back
+  }), screen === "customise" && /*#__PURE__*/React.createElement(ScreenCustomise, {
+    onNext: () => go("review"),
+    onBack: back
+  }), screen === "review" && /*#__PURE__*/React.createElement(ScreenReview, {
+    onBack: back
+  })));
+}
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>
